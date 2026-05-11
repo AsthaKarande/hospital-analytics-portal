@@ -10,7 +10,7 @@ A full-stack data analytics web application for predicting patient readmission r
 |------|--------|
 | **Domain** | Healthcare / Operations |
 | **Type** | Full-Stack Data Analytics Web App |
-| **Dataset** | 500 Indian patients, 19 features |
+| **Dataset** | 500 Patients, 19 features |
 | **ML Model** | XGBoost — 93% Accuracy, 0.981 AUC-ROC |
 | **Stack** | Python, Flask, SQLite, Chart.js, Excel |
 
@@ -64,10 +64,6 @@ hospital_portal/
 │   ├── records.html              ← Patient records table
 │   └── reports.html              ← KPI reports page
 │
-├── static/
-│   ├── css/                      ← Custom styles (if any)
-│   └── js/                       ← Custom scripts (if any)
-│
 └── reports/
     ├── generate_report.py        ← Standalone Excel generator (Step 5)
     └── Hospital_Analytics_Report.xlsx ← Output report (auto-created)
@@ -105,11 +101,6 @@ python reports/generate_report.py
 ### 6. Start the web app
 ```bash
 python app.py
-```
-
-### 7. Open in browser
-```
-http://127.0.0.1:5000
 ```
 
 ---
@@ -154,5 +145,3 @@ http://127.0.0.1:5000
 | Frontend | HTML, CSS, JavaScript |
 
 ---
-
-*Built as a professional data analytics portfolio project.*
