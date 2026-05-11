@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: hospital-analytics-portal
+    runtime: python
+    buildCommand: "pip install -r requirements.txt && python database/create_dataset.py && python model/train_model.py"
+    startCommand: "gunicorn app:app"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0

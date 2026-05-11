@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Hospital Analytics{% endblock %}
+{% block content %}
+<div class="page-header fade-up">
+  <div class="page-title">📊 Analytics Dashboard</div>
+  <div class="page-sub">Interactive charts and department-level insights</div>
+</div>
+
+<!-- MONTHLY TREND -->
+<div class="card mb-24 fade-up">
+  <div class="card-title">Monthly Admission & Readmission Trend</div>
+  <div class="chart-box" style="height:280px;">
+    <canvas id="monthlyChart"></canvas>
+  </div>
+</div>
+
+<!-- DEPT + AGE -->
+<div class="grid-2 mb-24">
+  <div class="card">
+    <div class="card-title">Readmission Rate by Department</div>
+    <div class="chart-box">
+      <canvas id="deptChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Readmission Rate by Age Group</div>
+    <div class="chart-box">
+      <canvas id="ageChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- INSURANCE + TOP DIAGNOSES -->
+<div class="grid-2 mb-24">
+  <div class="card">
+    <div class="card-title">Insurance Type Analysis</div>
+    <div class="chart-box">
+      <canvas id="insChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Top Diagnoses by Readmission Rate</div>
+    <div class="chart-box">
+      <canvas id="diagChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- DEPARTMENT TABLE -->
+<div class="card fade-up">
+  <div class="card-title">Department Performance Summary</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Department</th><th>Total Patients</th><th>Readmitted</th>
+          <th>Readmission Rate</th><th>Avg LOS</th><th>Avg Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in dept_data %}
+        <tr>
+          <td><strong>{{ d.department }}</strong></td>
+          <td>{{ d.total }}</td>
+          <td>{{ d.readmitted }}</td>
+          <td>
+            <span class="badge {% if d.rate > 18 %}badge-high{% elif d.rate > 14 %}badge-medium{% else %}badge-low{% endif %}">
+              {{ d.rate }}%
+            </span>
+          </td>
+          <td>{{ d.avg_los }} days</td>
+          <td>₹{{ "{:,.0f}".format(d.avg_cost) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const COLORS = ["#00b4d8","#f72585","#06d6a0","#ffd166","#7b2d8b","#ff6b35","#4cc9f0"];
+const chartDefaults = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{ legend:{ labels:{ color:"#e0eaf4", font:{size:11} } } },
+  scales:{
+    x:{ ticks:{color:"#6b8aa0",font:{size:10}}, grid:{color:"#1a2e42"} },
+    y:{ ticks:{color:"#6b8aa0",font:{size:10}}, grid:{color:"#1a2e42"} }
+  }
+};
+
+// Monthly Trend
+const monthly = {{ monthly | tojson }};
+new Chart(document.getElementById("monthlyChart"), {
+  type:"line",
+  data:{
+    labels: monthly.map(m=>m.month),
+    datasets:[
+      { label:"Admissions", data:monthly.map(m=>m.admissions),
+        borderColor:"#00b4d8", backgroundColor:"rgba(0,180,216,.1)",
+        fill:true, tension:.4, pointRadius:3 },
+      { label:"Readmissions", data:monthly.map(m=>m.readmissions),
+        borderColor:"#f72585", backgroundColor:"rgba(247,37,133,.1)",
+        fill:true, tension:.4, pointRadius:3 }
+    ]
+  },
+  options:{...chartDefaults, plugins:{...chartDefaults.plugins,
+    legend:{...chartDefaults.plugins.legend, position:"top"}}}
+});
+
+// Dept Chart
+const dept = {{ dept_data | tojson }};
+new Chart(document.getElementById("deptChart"), {
+  type:"bar",
+  data:{
+    labels: dept.map(d=>d.department),
+    datasets:[{ label:"Readmission %", data:dept.map(d=>d.rate),
+      backgroundColor:dept.map(d=> d.rate>18?"#ef233c": d.rate>14?"#ffd166":"#06d6a0"),
+      borderRadius:6 }]
+  },
+  options:{...chartDefaults, plugins:{legend:{display:false}},
+    indexAxis:"y", scales:{x:{...chartDefaults.scales.x},y:{...chartDefaults.scales.y}}}
+});
+
+// Age Chart
+const age = {{ age_groups | tojson }};
+new Chart(document.getElementById("ageChart"), {
+  type:"bar",
+  data:{
+    labels: age.map(a=>a.age_group),
+    datasets:[{ label:"Readmission %", data:age.map(a=>a.rate),
+      backgroundColor:COLORS, borderRadius:6 }]
+  },
+  options:{...chartDefaults, plugins:{legend:{display:false}}}
+});
+
+// Insurance Chart
+const ins = {{ insurance | tojson }};
+new Chart(document.getElementById("insChart"), {
+  type:"doughnut",
+  data:{
+    labels: ins.map(i=>i.insurance_type),
+    datasets:[{ data:ins.map(i=>i.total),
+      backgroundColor:COLORS, borderWidth:3, borderColor:"#0d1e2e" }]
+  },
+  options:{responsive:true, maintainAspectRatio:false, cutout:"60%",
+    plugins:{legend:{position:"bottom", labels:{color:"#e0eaf4", font:{size:11}}}}}
+});
+
+// Top Diagnoses
+const diag = {{ top_diag | tojson }};
+new Chart(document.getElementById("diagChart"), {
+  type:"bar",
+  data:{
+    labels: diag.map(d=>d.diagnosis),
+    datasets:[{ label:"Readmission %", data:diag.map(d=>d.rate),
+      backgroundColor:"#00b4d8", borderRadius:6 }]
+  },
+  options:{...chartDefaults, plugins:{legend:{display:false}},
+    scales:{x:{...chartDefaults.scales.x, ticks:{...chartDefaults.scales.x.ticks, maxRotation:30}},
+            y:{...chartDefaults.scales.y}}}
+});
+</script>
+{% endblock %}

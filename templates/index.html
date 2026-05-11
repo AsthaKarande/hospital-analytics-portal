@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Overview — Hospital Analytics{% endblock %}
+{% block content %}
+<div class="page-header fade-up">
+  <div class="page-title">🏥 Hospital Analytics Portal</div>
+  <div class="page-sub">Real-time clinical intelligence & patient readmission monitoring</div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="kpi-grid fade-up">
+  <div class="kpi-card">
+    <div class="kpi-icon">👥</div>
+    <div class="kpi-value">{{ kpi.total_patients }}</div>
+    <div class="kpi-label">Total Patients</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">🔄</div>
+    <div class="kpi-value" style="color:var(--danger)">{{ kpi.readmission_rate }}%</div>
+    <div class="kpi-label">Readmission Rate</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">🛏️</div>
+    <div class="kpi-value">{{ kpi.avg_los }}</div>
+    <div class="kpi-label">Avg Length of Stay (days)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">💰</div>
+    <div class="kpi-value" style="font-size:20px;">₹{{ "{:,.0f}".format(kpi.avg_cost) }}</div>
+    <div class="kpi-label">Avg Treatment Cost</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">🚨</div>
+    <div class="kpi-value" style="color:var(--warning)">{{ kpi.emergency_pct }}%</div>
+    <div class="kpi-label">Emergency Admissions</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">🤖</div>
+    <div class="kpi-value" style="color:var(--success)">93%</div>
+    <div class="kpi-label">AI Model Accuracy</div>
+  </div>
+</div>
+
+<!-- DEPT RATES + RISK DIST -->
+<div class="grid-2 mb-24">
+  <div class="card">
+    <div class="card-title">Readmission Rate by Department</div>
+    {% for d in dept_stats %}
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+        <span style="font-size:13px;">{{ d.department }}</span>
+        <span style="font-size:13px;font-weight:600;
+          color:{% if d.rate > 18 %}var(--danger){% elif d.rate > 14 %}var(--warning){% else %}var(--success){% endif %}">
+          {{ d.rate }}%
+        </span>
+      </div>
+      <div class="progress">
+        <div class="progress-fill" style="width:{{ d.rate * 4 }}%;
+          background:{% if d.rate > 18 %}var(--danger){% elif d.rate > 14 %}var(--warning){% else %}var(--success){% endif %};"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Risk Level Distribution</div>
+    <div class="chart-box">
+      <canvas id="riskChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK ACTIONS -->
+<div class="card">
+  <div class="card-title">Quick Actions</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    <a href="/dashboard" class="btn btn-primary">📊 View Full Dashboard</a>
+    <a href="/predict"   class="btn btn-outline">🔮 Predict Patient Risk</a>
+    <a href="/records"   class="btn btn-outline">📋 Browse Records</a>
+    <a href="/download_report" class="btn btn-success">⬇️ Download Excel Report</a>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const riskData = {{ risk_dist | tojson }};
+const labels   = riskData.map(r => r.risk_level);
+const counts   = riskData.map(r => r.count);
+const colors   = labels.map(l =>
+  l === "High"   ? "#ef233c" :
+  l === "Medium" ? "#ffd166" : "#06d6a0"
+);
+new Chart(document.getElementById("riskChart"), {
+  type: "doughnut",
+  data: { labels, datasets:[{ data:counts, backgroundColor:colors, borderWidth:3, borderColor:"#0d1e2e" }] },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{ position:"bottom", labels:{ color:"#e0eaf4", padding:16, font:{size:12} } }
+    },
+    cutout:"65%"
+  }
+});
+</script>
+{% endblock %}

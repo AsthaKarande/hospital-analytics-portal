@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Patient Records — Hospital Analytics{% endblock %}
+{% block content %}
+<div class="page-header fade-up">
+  <div class="page-title">📋 Patient Records</div>
+  <div class="page-sub">Browse, search and filter all {{ total }} patient records</div>
+</div>
+
+<!-- FILTERS -->
+<div class="card mb-24 fade-up">
+  <form method="GET" action="/records">
+    <div class="search-bar">
+      <input type="text" name="search" class="form-control"
+             placeholder="🔍 Search by name or patient ID..."
+             value="{{ search }}" style="max-width:280px;"/>
+      <select name="department" class="form-control" style="max-width:200px;">
+        {% for d in depts %}
+        <option value="{{ d }}" {% if d==dept_filter %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+      <select name="risk_level" class="form-control" style="max-width:160px;">
+        {% for r in risks %}
+        <option value="{{ r }}" {% if r==risk_filter %}selected{% endif %}>{{ r }} Risk</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/records" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- TABLE -->
+<div class="card fade-up">
+  <div class="card-title">Showing {{ patients|length }} records</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>Patient Name</th><th>Age</th><th>Gender</th>
+          <th>Department</th><th>Diagnosis</th><th>Admission</th>
+          <th>LOS</th><th>Cost (₹)</th><th>Risk</th><th>Readmitted</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td style="color:var(--muted);font-size:12px;">{{ p.patient_id }}</td>
+          <td><strong>{{ p.full_name }}</strong></td>
+          <td>{{ p.age }}</td>
+          <td>{{ p.gender }}</td>
+          <td>{{ p.department }}</td>
+          <td style="font-size:12px;">{{ p.diagnosis }}</td>
+          <td style="font-size:12px;color:var(--muted);">{{ p.admission_date }}</td>
+          <td>{{ p.length_of_stay }}d</td>
+          <td style="font-size:12px;">₹{{ "{:,.0f}".format(p.treatment_cost) }}</td>
+          <td>
+            <span class="badge badge-{{ p.risk_level | lower }}">{{ p.risk_level }}</span>
+          </td>
+          <td>
+            {% if p.readmitted_30days == 1 %}
+              <span style="color:var(--danger);">⚠️ Yes</span>
+            {% else %}
+              <span style="color:var(--success);">✅ No</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not patients %}
+        <tr><td colspan="11" style="text-align:center;padding:32px;color:var(--muted);">No records found</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

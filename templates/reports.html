@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Reports — Hospital Analytics{% endblock %}
+{% block content %}
+<div class="page-header fade-up">
+  <div class="page-title">📄 Operational Reports</div>
+  <div class="page-sub">Department KPIs, financial summary and ML model performance</div>
+</div>
+
+<!-- DOWNLOAD BUTTON -->
+<div class="card mb-24 fade-up" style="display:flex;align-items:center;justify-content:space-between;">
+  <div>
+    <div style="font-family:'Inter',sans-serif;font-size:16px;font-weight:700;">Hospital Analytics Report</div>
+    <div style="color:var(--muted);font-size:13px;margin-top:4px;">Full report with KPIs, all patient records & ML model info</div>
+  </div>
+  <a href="/download_report" class="btn btn-success">⬇️ Download Excel Report</a>
+</div>
+
+<!-- DEPT KPI TABLE -->
+<div class="card mb-24 fade-up">
+  <div class="card-title">Department KPI Summary</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Department</th><th>Total Patients</th><th>Readmitted</th>
+          <th>Readmission Rate</th><th>Avg LOS</th><th>Avg Cost</th><th>Total Revenue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in dept_kpi %}
+        <tr>
+          <td><strong>{{ d.department }}</strong></td>
+          <td>{{ d.total_patients }}</td>
+          <td>{{ d.readmitted }}</td>
+          <td>
+            <span class="badge {% if d.readmission_rate > 18 %}badge-high{% elif d.readmission_rate > 14 %}badge-medium{% else %}badge-low{% endif %}">
+              {{ d.readmission_rate }}%
+            </span>
+          </td>
+          <td>{{ d.avg_los }} days</td>
+          <td>₹{{ "{:,.0f}".format(d.avg_cost) }}</td>
+          <td style="color:var(--success);font-weight:600;">₹{{ "{:,.0f}".format(d.total_revenue) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ML MODEL CARD -->
+<div class="card fade-up">
+  <div class="card-title">🤖 AI Model Performance Report</div>
+  <div class="grid-3">
+    {% for label, key, color in [
+      ("Model Name",  "model_name",  "var(--primary)"),
+      ("Accuracy",    "accuracy",    "var(--success)"),
+      ("AUC-ROC",     "auc_roc",     "var(--primary)"),
+      ("F1 Score",    "f1_score",    "var(--warning)"),
+      ("Precision",   "precision",   "var(--primary)"),
+      ("CV Mean AUC", "cv_mean_auc", "var(--success)")
+    ] %}
+    <div style="background:var(--bg3);border-radius:10px;padding:16px;text-align:center;">
+      <div style="font-family:'Inter',sans-serif;font-size:22px;font-weight:800;color:{{ color }};">
+        {% if key == "model_name" %}
+          {{ model_info[key] }}
+        {% else %}
+          {% if model_info[key] < 2 %}
+            {{ "%.3f" | format(model_info[key]) }}
+          {% else %}
+            {{ "%.1f" | format(model_info[key] * 100) }}%
+          {% endif %}
+        {% endif %}
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

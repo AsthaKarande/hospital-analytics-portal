@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
+
+# Database (will be auto-generated on server)
+database/hospital.db
+
+# Model files (will be auto-generated on server)
+model/readmission_model.pkl
+model/encoders.pkl
+model/features.pkl
+model/model_info.pkl
+model/charts/
+
+# Data & charts (auto-generated)
+data/patients.csv
+notebooks/charts/
+
+# Reports (generated on demand)
+reports/Hospital_Analytics_Report.xlsx
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# OS files
+.DS_Store
+Thumbs.db

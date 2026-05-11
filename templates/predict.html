@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Risk Predictor — Hospital Analytics{% endblock %}
+{% block extra_css %}
+<style>
+.predict-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+.result-card  { border-radius:14px; padding:28px; text-align:center; }
+.risk-circle  {
+  width:140px; height:140px; border-radius:50%;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  margin:0 auto 20px;
+  border:4px solid;
+}
+.risk-score-num { font-family:'Inter',sans-serif; font-size:36px; font-weight:800; }
+.risk-score-lbl { font-size:12px; color:var(--muted); margin-top:2px; }
+.rec-item { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+.rec-item:last-child { border:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <div class="page-title">🔮 Patient Risk Predictor</div>
+  <div class="page-sub">Enter patient details to predict 30-day readmission risk using XGBoost AI</div>
+</div>
+
+<div class="predict-grid">
+  <!-- FORM -->
+  <div class="card fade-up">
+    <div class="card-title">Patient Information</div>
+    <form method="POST" action="/predict">
+
+      <div class="form-group">
+        <label class="form-label">Patient Name</label>
+        <input type="text" name="patient_name" class="form-control" placeholder="e.g. Ramesh Sharma" required/>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Age</label>
+          <input type="number" name="age" class="form-control" placeholder="e.g. 65" min="1" max="110" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gender</label>
+          <select name="gender" class="form-control" required>
+            <option value="">Select</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Department</label>
+        <select name="department" id="deptSelect" class="form-control" required>
+          <option value="">Select Department</option>
+          {% for d in departments %}
+          <option value="{{ d }}">{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Diagnosis</label>
+        <select name="diagnosis" id="diagSelect" class="form-control" required>
+          <option value="">Select Diagnosis</option>
+          {% for d in diagnoses %}
+          <option value="{{ d }}">{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Insurance Type</label>
+        <select name="insurance_type" class="form-control" required>
+          <option value="">Select Insurance</option>
+          {% for i in insurances %}
+          <option value="{{ i }}">{{ i }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Length of Stay (days)</label>
+          <input type="number" name="length_of_stay" class="form-control" placeholder="e.g. 7" min="1" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Previous Admissions</label>
+          <input type="number" name="prev_admissions" class="form-control" placeholder="e.g. 2" min="0" required/>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Comorbidities Count</label>
+          <input type="number" name="comorbidities" class="form-control" placeholder="e.g. 2" min="0" max="5" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Emergency Admission?</label>
+          <select name="emergency_admit" class="form-control" required>
+            <option value="">Select</option>
+            <option value="1">Yes — Emergency</option>
+            <option value="0">No — Planned</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Total Treatment Cost (₹)</label>
+        <input type="number" name="treatment_cost" class="form-control" placeholder="e.g. 75000" min="0" required/>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;">
+        🔮 Predict Readmission Risk
+      </button>
+    </form>
+  </div>
+
+  <!-- RESULT -->
+  <div>
+    {% if result %}
+      {% if result.error %}
+        <div class="card" style="border-color:var(--danger);">
+          <div class="card-title">Error</div>
+          <p style="color:var(--danger);">{{ result.error }}</p>
+        </div>
+      {% else %}
+        {% set color = "var(--danger)" if result.risk_level=="High" else "var(--warning)" if result.risk_level=="Medium" else "var(--success)" %}
+        <div class="card result-card fade-up" style="border-color:{{ color }};margin-bottom:20px;">
+          <div class="card-title">Prediction Result for {{ result.patient_name }}</div>
+          <div class="risk-circle" style="border-color:{{ color }};background:{{ color }}15;">
+            <div class="risk-score-num" style="color:{{ color }};">{{ result.risk_score }}%</div>
+            <div class="risk-score-lbl">Risk Score</div>
+          </div>
+          <div style="font-family:'Inter',sans-serif;font-size:22px;font-weight:800;color:{{ color }};margin-bottom:8px;">
+            {{ result.risk_level }} Risk
+          </div>
+          <div style="font-size:14px;color:var(--muted);">
+            {% if result.prediction == 1 %}
+              ⚠️ Patient is likely to be readmitted within 30 days
+            {% else %}
+              ✅ Patient is unlikely to be readmitted within 30 days
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card fade-up">
+          <div class="card-title">💡 Clinical Recommendations</div>
+          {% for rec in result.recs %}
+          <div class="rec-item">
+            <span style="color:var(--primary);">→</span>
+            <span>{{ rec }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="card" style="text-align:center;padding:48px 24px;border-style:dashed;">
+        <div style="font-size:48px;margin-bottom:16px;">🔮</div>
+        <div style="font-family:'Inter',sans-serif;font-size:16px;font-weight:700;margin-bottom:8px;">
+          Awaiting Patient Data
+        </div>
+        <div style="color:var(--muted);font-size:13px;">
+          Fill in the form and click Predict to get the AI risk assessment
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="card-title">📊 Model Performance</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          {% for label, val in [("Accuracy","93.0%"),("AUC-ROC","0.981"),("Precision","84.6%"),("Recall","68.8%")] %}
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-family:'Inter',sans-serif;font-size:20px;font-weight:800;color:var(--primary);">{{ val }}</div>
+            <div style="font-size:11px;color:var(--muted);">{{ label }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-update diagnoses when department changes
+document.getElementById("deptSelect").addEventListener("change", function() {
+  const dept = this.value;
+  if (!dept) return;
+  fetch(`/api/diagnoses/${encodeURIComponent(dept)}`)
+    .then(r => r.json())
+    .then(diags => {
+      const sel = document.getElementById("diagSelect");
+      sel.innerHTML = '<option value="">Select Diagnosis</option>';
+      diags.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d; opt.textContent = d;
+        sel.appendChild(opt);
+      });
+    });
+});
+</script>
+{% endblock %}
